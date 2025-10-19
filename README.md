@@ -60,15 +60,18 @@ pip install -r requirements.txt
 
 ```
 .
-├── email_config.py          # Pydantic configuration
-├── email_sender.py          # Azure email client wrapper
-├── wind_farm_monitor.py     # Main monitoring script (cron job)
-├── test_email.py            # Email testing script
-├── .env                     # Environment variables (not in git)
-├── .env.example             # Example environment file
-├── requirements.txt         # Pip dependencies
-├── pyproject.toml          # UV/project configuration
-└── README.md               # This file
+├── src/
+│   ├── __init__.py
+│   ├── email_config.py       # Pydantic configuration
+│   ├── email_sender.py       # Azure email client wrapper
+│   └── wind_farm_monitor.py  # Main monitoring script (cron job)
+├── tests/
+│   ├── __init__.py
+│   └── test_email.py         # Email testing script
+├── .env                      # Environment variables (not in git)
+├── .env.example              # Example environment file
+├── pyproject.toml            # UV/project configuration
+└── README.md                 # This file
 ```
 
 ## Testing
@@ -76,7 +79,7 @@ pip install -r requirements.txt
 Run the test script to verify your email setup:
 
 ```bash
-python test_email.py
+python -m tests.test_email
 ```
 
 You should see:
@@ -89,7 +92,7 @@ You should see:
 ### Manual Execution
 
 ```bash
-python wind_farm_monitor.py
+python -m src.wind_farm_monitor
 ```
 
 ### Automated Cron Job
@@ -100,14 +103,14 @@ Add to crontab to run every hour:
 crontab -e
 
 # Add this line (adjust paths as needed)
-0 * * * * cd /path/to/wind-farm-alerts && /path/to/python wind_farm_monitor.py >> /var/log/wind_farm_monitor.log 2>&1
+0 * * * * cd /path/to/Azure-Email && /path/to/python -m src.wind_farm_monitor >> /var/log/wind_farm_monitor.log 2>&1
 ```
 
 ### Custom Alert
 
 ```python
-from email_config import load_email_config
-from email_sender import AzureEmailSender
+from src.email_config import load_email_config
+from src.email_sender import AzureEmailSender
 
 config = load_email_config()
 sender = AzureEmailSender(
@@ -128,7 +131,7 @@ if result.success:
 
 ## Implementing Your Monitoring Logic
 
-Edit `check_wind_farm_status()` in `wind_farm_monitor.py`:
+Edit `check_wind_farm_status()` in `src/wind_farm_monitor.py`:
 
 ```python
 def check_wind_farm_status() -> Optional[dict]:

@@ -6,8 +6,8 @@ from rich.console import Console
 from rich.logging import RichHandler
 from pydantic import ValidationError
 
-from email_config import load_email_config
-from email_sender import AzureEmailSender
+from src.email_config import load_email_config
+from src.email_sender import AzureEmailSender
 
 # Setup logging
 console = Console()
