@@ -1,7 +1,7 @@
 # email_config.py
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import List
+from typing import List, Optional
 import logging
 
 logger = logging.getLogger(__name__)
@@ -11,6 +11,7 @@ class EmailConfig(BaseSettings):
     """Configuration for Azure Communication Services Email.
 
     Loads configuration from environment variables with validation.
+    By default, loads from .env, but can be overridden with env_file parameter.
     """
 
     model_config = SettingsConfigDict(
@@ -105,8 +106,12 @@ class EmailConfig(BaseSettings):
         logger.info(f"  Timeout: {self.timeout_seconds}s")
 
 
-def load_email_config() -> EmailConfig:
+def load_email_config(env_file: Optional[str] = None) -> EmailConfig:
     """Load and validate email configuration from environment.
+
+    Args:
+        env_file: Optional path to env file. If None, uses .env by default.
+                  Use '.env.test' for testing to avoid sending emails to production recipients.
 
     Returns:
         EmailConfig instance with validated settings
@@ -114,10 +119,18 @@ def load_email_config() -> EmailConfig:
     Raises:
         ValidationError: If configuration is invalid or missing required fields
     """
-    logger.info("Loading email configuration from environment")
+    if env_file:
+        logger.info(f"Loading email configuration from {env_file}")
+    else:
+        logger.info("Loading email configuration from environment")
 
     try:
-        config = EmailConfig()
+        if env_file:
+            # Override the model_config env_file for this instance
+            config = EmailConfig(_env_file=env_file)
+        else:
+            config = EmailConfig()
+
         logger.debug("Configuration loaded and validated successfully")
         config.log_config_summary()
         return config

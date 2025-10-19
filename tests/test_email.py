@@ -1,5 +1,6 @@
 # test_email.py
 import logging
+import os
 from rich.console import Console
 from rich.logging import RichHandler
 
@@ -16,13 +17,31 @@ logging.basicConfig(
 
 
 def test_email() -> None:
-    """Test email functionality with Pydantic configuration."""
+    """Test email functionality with Pydantic configuration.
+
+    Uses .env.test if it exists to avoid sending emails to production recipients.
+    """
     console.print("\n[bold blue]Testing Email Configuration[/bold blue]\n")
 
     try:
-        # Load config (with automatic validation)
-        console.print("[yellow]Loading configuration from .env...[/yellow]")
-        config = load_email_config()
+        # Determine which env file to use
+        test_env_file = ".env.test"
+        if os.path.exists(test_env_file):
+            console.print(
+                f"[yellow]Loading TEST configuration from {test_env_file}...[/yellow]"
+            )
+            console.print("[dim]Using test recipients (not production)[/dim]\n")
+            config = load_email_config(env_file=test_env_file)
+        else:
+            console.print("[yellow]Loading configuration from .env...[/yellow]")
+            console.print(
+                "[bold red]⚠ WARNING: .env.test not found - using production .env[/bold red]"
+            )
+            console.print(
+                "[dim]Create .env.test with test recipients to avoid this warning[/dim]\n"
+            )
+            config = load_email_config()
+
         console.print("[green]✓ Config loaded and validated[/green]")
 
         # Display config (Pydantic automatically logs)

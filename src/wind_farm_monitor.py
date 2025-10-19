@@ -1,5 +1,6 @@
 # wind_farm_monitor.py
 import logging
+import random
 from typing import Optional
 
 from rich.console import Console
@@ -8,6 +9,7 @@ from pydantic import ValidationError
 
 from src.email_config import load_email_config
 from src.email_sender import AzureEmailSender
+from src.models import WindFarmStatus
 
 # Setup logging
 console = Console()
@@ -19,28 +21,66 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def check_wind_farm_status() -> Optional[dict]:
+def check_wind_farm_status() -> Optional[WindFarmStatus]:
     """Check wind farm operational status.
 
     Returns:
-        Dictionary with failure details if failure detected, None otherwise
+        WindFarmStatus with operational data and optional failure reason
     """
     logger.info("Checking wind farm operational status")
 
-    # TODO: Replace with your actual monitoring logic
-    # This is where you check your wind farm data/sensors/APIs
+    # Generate random farm data
+    farm_names = [
+        "North Ridge Wind Farm",
+        "Coastal Breeze Station",
+        "Mountain Peak Energy",
+        "Prairie Wind Complex",
+        "Ocean View Turbines",
+    ]
 
-    # Example: Check if turbines are operational
-    # turbine_status = get_turbine_status_from_api()
-    # if turbine_status['operational'] == False:
-    #     return {
-    #         'farm_name': 'North Wind Farm',
-    #         'failure_type': 'Turbine Shutdown',
-    #         'details': f"Turbine {turbine_status['turbine_id']} stopped unexpectedly"
-    #     }
+    # Random operational parameters
+    farm_name = random.choice(farm_names)
+    num_turbines = random.randint(10, 50)
+    active_power = round(random.uniform(0, 5000), 2)
+    reactive_power = round(random.uniform(-3000, 3000), 2)
+    estimated_pf = round(random.uniform(0.90, 1.0), 3)
+    allowed_pf_min = 0.95
+    allowed_pf_max = 1.0
 
-    logger.debug("All systems operational")
-    return None
+    # Determine if there's a failure (30% chance)
+    has_failure = random.random() < 0.3
+    cause_of_failure = None
+
+    if has_failure:
+        # Randomly select a failure scenario
+        failure_scenarios = [
+            f"Power factor {estimated_pf} is below allowed minimum {allowed_pf_min}",
+            f"Turbine #{random.randint(1, num_turbines)} has stopped unexpectedly",
+            "Grid connection instability detected",
+            f"Active power output below expected threshold (current: {active_power} kWh)",
+            "Reactive power compensation system malfunction",
+            f"Communication loss with {random.randint(1, 5)} turbines",
+            "Abnormal vibration detected on main bearing",
+        ]
+        cause_of_failure = random.choice(failure_scenarios)
+
+    status = WindFarmStatus(
+        farm_name=farm_name,
+        num_turbines=num_turbines,
+        active_power_kwh=active_power,
+        reactive_power_kvarh=reactive_power,
+        estimated_power_factor=estimated_pf,
+        allowed_pf_min=allowed_pf_min,
+        allowed_pf_max=allowed_pf_max,
+        cause_of_failure=cause_of_failure,
+    )
+
+    if cause_of_failure:
+        logger.warning(f"Failure detected: {cause_of_failure}")
+    else:
+        logger.info("All systems operational")
+
+    return status
 
 
 def main() -> None:
@@ -60,16 +100,14 @@ def main() -> None:
 
         # Check for failures
         logger.info("Performing wind farm status check")
-        failure = check_wind_farm_status()
+        status = check_wind_farm_status()
 
-        if failure:
-            logger.warning(f"Failure detected: {failure['failure_type']}")
+        if status and status.cause_of_failure:
+            logger.warning(f"Failure detected: {status.cause_of_failure}")
 
             # Send alert email using recipient list from config
-            result = email_sender.send_wind_farm_alert(
-                farm_name=failure["farm_name"],
-                failure_type=failure["failure_type"],
-                details=failure["details"],
+            result = email_sender.send_wind_farm_status_alert(
+                status=status,
                 recipients=config.recipient_list,
             )
 

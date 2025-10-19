@@ -44,17 +44,37 @@ pip install -r requirements.txt
 
 ## Configuration
 
+### Production Environment
+
 1. Copy the example environment file:
    ```bash
    cp .env.example .env
    ```
 
-2. Edit `.env` with your Azure credentials:
+2. Edit `.env` with your Azure credentials and **production recipients**:
    ```bash
    AZURE_COMM_SERVICES_KEY=endpoint=https://...;accesskey=...
    AZURE_DOMAIN=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.azurecomm.net
    ALERT_RECIPIENTS=admin@yourcompany.com,ops@yourcompany.com
    ```
+
+### Test Environment (IMPORTANT)
+
+To avoid accidentally sending test emails to production recipients:
+
+1. Create a test environment file:
+   ```bash
+   cp .env.test .env.test
+   ```
+
+2. Edit `.env.test` with **test recipients only** (use your personal emails):
+   ```bash
+   AZURE_COMM_SERVICES_KEY=endpoint=https://...;accesskey=...  # Same as production
+   AZURE_DOMAIN=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.azurecomm.net  # Same as production
+   ALERT_RECIPIENTS=your-email@test.com,another-test@test.com  # TEST emails only!
+   ```
+
+The test script (`tests/test_email.py`) will automatically use `.env.test` if it exists, preventing accidental emails to clients.
 
 ## Project Structure
 

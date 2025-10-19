@@ -31,12 +31,16 @@ uv sync
 
 # Configure environment
 cp .env.example .env
-# Edit .env with Azure credentials
+# Edit .env with Azure credentials and production recipients
 
-# Test setup
+# Configure test environment (IMPORTANT for testing)
+cp .env.test .env.test
+# Edit .env.test with Azure credentials and TEST recipients only
+
+# Test setup (automatically uses .env.test if it exists)
 python -m tests.test_email
 
-# Run monitoring
+# Run monitoring (uses production .env)
 python -m src.wind_farm_monitor
 ```
 
@@ -81,7 +85,18 @@ Replace the TODO in `src/wind_farm_monitor.py:22` (`check_wind_farm_status()`) w
 
 ## Configuration
 
-All settings via environment variables in `.env`:
+**Two environment files:**
+
+1. **`.env`** - Production configuration
+   - Used by `src.wind_farm_monitor` (production monitoring)
+   - Contains production recipient email addresses
+
+2. **`.env.test`** - Test configuration (prevents sending to production recipients)
+   - Automatically used by `tests.test_email` if it exists
+   - Contains same Azure credentials but TEST recipient emails only
+   - **IMPORTANT:** Always use test recipients, never production emails
+
+**Environment variables:**
 - `AZURE_COMM_SERVICES_KEY` - Connection string from Azure Portal
 - `AZURE_DOMAIN` - Azure managed domain (*.azurecomm.net)
 - `ALERT_RECIPIENTS` - Comma-separated email addresses
