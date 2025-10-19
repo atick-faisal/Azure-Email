@@ -69,8 +69,9 @@ pytest
 
 2. **src/email_sender.py** - Azure Communication Services wrapper
    - `AzureEmailSender` handles email operations
-   - `send_wind_farm_alert()` sends formatted alerts
+   - `send_wind_farm_status_alert()` sends HTML-formatted status alerts
    - Returns `EmailResult` dataclass (success/failure)
+   - Uses HTML templates from `src/templates/`
 
 3. **src/wind_farm_monitor.py** - Main monitoring job
    - Loads config → Checks status → Sends alerts

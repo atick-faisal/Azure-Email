@@ -6,6 +6,7 @@ from rich.logging import RichHandler
 
 from src.email_config import load_email_config
 from src.email_sender import AzureEmailSender
+from src.models import WindFarmStatus
 
 # Setup rich logging
 console = Console()
@@ -60,12 +61,23 @@ def test_email() -> None:
         )
         console.print("[green]✓ Email sender initialized[/green]\n")
 
-        # Send test email
+        # Send test email with status data
         console.print("[yellow]Sending test email...[/yellow]")
-        result = sender.send_wind_farm_alert(
-            farm_name="Test Farm",
-            failure_type="Test Alert",
-            details="This is a test alert to verify email functionality.",
+
+        # Create test status with a simulated failure
+        test_status = WindFarmStatus(
+            farm_name="Test Wind Farm",
+            num_turbines=25,
+            active_power_kwh=3250.50,
+            reactive_power_kvarh=450.75,
+            estimated_power_factor=0.92,
+            allowed_pf_min=0.95,
+            allowed_pf_max=1.0,
+            cause_of_failure="Test Alert - Email functionality verification",
+        )
+
+        result = sender.send_wind_farm_status_alert(
+            status=test_status,
             recipients=config.recipient_list,
         )
 

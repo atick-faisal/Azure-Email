@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {{
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }}
+        .container {{
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }}
+        .header {{
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }}
+        .header h1 {{
+            margin: 0;
+            font-size: 28px;
+            font-weight: 600;
+        }}
+        .status-badge {{
+            display: inline-block;
+            background-color: {status_color};
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+            margin-top: 10px;
+        }}
+        .content {{
+            padding: 30px;
+        }}
+        .farm-info {{
+            background-color: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px 20px;
+            margin-bottom: 25px;
+            border-radius: 4px;
+        }}
+        .farm-info h2 {{
+            margin: 0 0 10px 0;
+            color: #667eea;
+            font-size: 20px;
+        }}
+        .farm-info p {{
+            margin: 5px 0;
+            color: #666;
+        }}
+        .metrics-grid {{
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }}
+        .metric-card {{
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #e9ecef;
+        }}
+        .metric-label {{
+            font-size: 12px;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }}
+        .metric-value {{
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+            margin: 5px 0;
+        }}
+        .metric-unit {{
+            font-size: 14px;
+            color: #6c757d;
+            font-weight: 400;
+        }}
+        .pf-section {{
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px 20px;
+            margin-bottom: 25px;
+            border-radius: 4px;
+        }}
+        .pf-section h3 {{
+            margin: 0 0 10px 0;
+            color: #856404;
+            font-size: 16px;
+        }}
+        .pf-status {{
+            display: inline-block;
+            background-color: {pf_color};
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }}
+        .failure-alert {{
+            background-color: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px 20px;
+            margin-bottom: 25px;
+            border-radius: 4px;
+        }}
+        .failure-alert h3 {{
+            margin: 0 0 10px 0;
+            color: #721c24;
+            font-size: 18px;
+        }}
+        .failure-alert p {{
+            margin: 0;
+            color: #721c24;
+            font-size: 15px;
+        }}
+        .action-required {{
+            background-color: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }}
+        .action-required h3 {{
+            margin: 0 0 10px 0;
+            color: #856404;
+            font-size: 16px;
+        }}
+        .action-required ul {{
+            margin: 10px 0;
+            padding-left: 20px;
+        }}
+        .action-required li {{
+            color: #856404;
+            margin: 5px 0;
+        }}
+        .footer {{
+            background-color: #f8f9fa;
+            padding: 20px 30px;
+            border-top: 1px solid #e9ecef;
+            font-size: 13px;
+            color: #6c757d;
+        }}
+        .timestamp {{
+            color: #6c757d;
+            font-size: 14px;
+            margin-top: 10px;
+        }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>{status_icon} Wind Farm Monitoring System</h1>
+            <div class="status-badge">{status_badge}</div>
+        </div>
+
+        <div class="content">
+            <div class="farm-info">
+                <h2>{farm_name}</h2>
+                <p><strong>Total Turbines:</strong> {num_turbines}</p>
+                <p class="timestamp"><strong>Timestamp:</strong> {timestamp}</p>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Active Power</div>
+                    <div class="metric-value">{active_power} <span class="metric-unit">kWh</span></div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Reactive Power</div>
+                    <div class="metric-value">{reactive_power} <span class="metric-unit">kVArh</span></div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Power Factor</div>
+                    <div class="metric-value">{power_factor}</div>
+                </div>
+            </div>
+
+            <div class="pf-section">
+                <h3>Power Factor Status</h3>
+                <p>
+                    <strong>Current:</strong> {power_factor}
+                    <span class="pf-status">{pf_status}</span>
+                </p>
+                <p><strong>Allowed Range:</strong> {pf_range}</p>
+            </div>
+
+            {failure_section}
+        </div>
+
+        <div class="footer">
+            <p><strong>Wind Farm Monitoring System</strong></p>
+            <p>This is an automated alert generated by your wind farm operational monitoring system.</p>
+            <p>For support or questions, contact your system administrator.</p>
+        </div>
+    </div>
+</body>
+</html>

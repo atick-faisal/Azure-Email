@@ -131,6 +131,7 @@ crontab -e
 ```python
 from src.email_config import load_email_config
 from src.email_sender import AzureEmailSender
+from src.models import WindFarmStatus
 
 config = load_email_config()
 sender = AzureEmailSender(
@@ -138,10 +139,20 @@ sender = AzureEmailSender(
     default_sender=config.sender_address
 )
 
-result = sender.send_wind_farm_alert(
+# Create status with operational data
+status = WindFarmStatus(
     farm_name="North Wind Farm",
-    failure_type="Turbine Shutdown",
-    details="Turbine #7 stopped unexpectedly at 14:23 UTC",
+    num_turbines=30,
+    active_power_kwh=4250.50,
+    reactive_power_kvarh=320.75,
+    estimated_power_factor=0.93,
+    allowed_pf_min=0.95,
+    allowed_pf_max=1.0,
+    cause_of_failure="Turbine #7 stopped unexpectedly at 14:23 UTC"
+)
+
+result = sender.send_wind_farm_status_alert(
+    status=status,
     recipients=config.recipient_list
 )
 
