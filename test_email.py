@@ -1,0 +1,66 @@
+# test_email.py
+import logging
+from rich.console import Console
+from rich.logging import RichHandler
+
+from email_config import load_email_config
+from email_sender import AzureEmailSender
+
+# Setup rich logging
+console = Console()
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(message)s",
+    handlers=[RichHandler(console=console, rich_tracebacks=True)],
+)
+
+
+def test_email() -> None:
+    """Test email functionality with Pydantic configuration."""
+    console.print("\n[bold blue]Testing Email Configuration[/bold blue]\n")
+
+    try:
+        # Load config (with automatic validation)
+        console.print("[yellow]Loading configuration from .env...[/yellow]")
+        config = load_email_config()
+        console.print("[green]✓ Config loaded and validated[/green]")
+
+        # Display config (Pydantic automatically logs)
+        console.print("\n[cyan]Configuration Summary:[/cyan]")
+        console.print(f"  Sender: {config.sender_address}")
+        console.print(f"  Domain: {config.azure_domain}")
+        console.print(f"  Recipients: {config.recipient_list}")
+        console.print(f"  Max Retries: {config.max_retries}")
+        console.print(f"  Timeout: {config.timeout_seconds}s\n")
+
+        # Initialize sender
+        console.print("[yellow]Initializing email sender...[/yellow]")
+        sender = AzureEmailSender(
+            connection_string=config.connection_string,
+            default_sender=config.sender_address,
+        )
+        console.print("[green]✓ Email sender initialized[/green]\n")
+
+        # Send test email
+        console.print("[yellow]Sending test email...[/yellow]")
+        result = sender.send_wind_farm_alert(
+            farm_name="Test Farm",
+            failure_type="Test Alert",
+            details="This is a test alert to verify email functionality.",
+            recipients=config.recipient_list,
+        )
+
+        if result.success:
+            console.print("\n[bold green]✓ Test email sent successfully![/bold green]")
+            console.print(f"[dim]Message ID: {result.message_id}[/dim]")
+        else:
+            console.print("\n[bold red]✗ Failed to send email[/bold red]")
+            console.print(f"[red]Error: {result.error}[/red]")
+
+    except Exception:
+        console.print("\n[bold red]✗ Test failed with error:[/bold red]")
+        console.print_exception(show_locals=True)
+
+
+if __name__ == "__main__":
+    test_email()

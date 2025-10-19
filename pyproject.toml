@@ -1,0 +1,17 @@
+[project]
+name = "azure-email"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.13"
+dependencies = [
+    "azure-communication-email>=1.1.0",
+    "pydantic>=2.12.3",
+    "pydantic-settings>=2.11.0",
+    "rich>=14.2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+    "ruff>=0.14.1",
+]
