@@ -1,7 +1,7 @@
 # email_config.py
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import List, Optional
+from typing import List
 import logging
 
 logger = logging.getLogger(__name__)
@@ -10,13 +10,10 @@ logger = logging.getLogger(__name__)
 class EmailConfig(BaseSettings):
     """Configuration for Azure Communication Services Email.
 
-    Loads configuration from environment variables with validation.
-    By default, loads from .env, but can be overridden with env_file parameter.
+    Loads configuration from environment variables (os.environ) with validation.
     """
 
-    model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
-    )
+    model_config = SettingsConfigDict(case_sensitive=False, extra="ignore")
 
     azure_comm_services_key: str = Field(
         description="Azure Communication Services connection string"
@@ -106,12 +103,10 @@ class EmailConfig(BaseSettings):
         logger.info(f"  Timeout: {self.timeout_seconds}s")
 
 
-def load_email_config(env_file: Optional[str] = None) -> EmailConfig:
-    """Load and validate email configuration from environment.
+def load_email_config() -> EmailConfig:
+    """Load and validate email configuration from environment variables.
 
-    Args:
-        env_file: Optional path to env file. If None, uses .env by default.
-                  Use '.env.test' for testing to avoid sending emails to production recipients.
+    Reads configuration from os.environ with automatic validation.
 
     Returns:
         EmailConfig instance with validated settings
@@ -119,17 +114,10 @@ def load_email_config(env_file: Optional[str] = None) -> EmailConfig:
     Raises:
         ValidationError: If configuration is invalid or missing required fields
     """
-    if env_file:
-        logger.info(f"Loading email configuration from {env_file}")
-    else:
-        logger.info("Loading email configuration from environment")
+    logger.info("Loading email configuration from environment variables")
 
     try:
-        if env_file:
-            # Override the model_config env_file for this instance
-            config = EmailConfig(_env_file=env_file)
-        else:
-            config = EmailConfig()
+        config = EmailConfig()
 
         logger.debug("Configuration loaded and validated successfully")
         config.log_config_summary()

@@ -1,6 +1,15 @@
 # test_email.py
+"""Integration test for email functionality.
+
+This test sends a real email using Azure Communication Services.
+Run manually with: uv run python -m tests.test_email
+
+Ensure environment variables are set before running:
+- AZURE_COMM_SERVICES_KEY
+- AZURE_DOMAIN
+- ALERT_RECIPIENTS
+"""
 import logging
-import os
 from rich.console import Console
 from rich.logging import RichHandler
 
@@ -17,31 +26,21 @@ logging.basicConfig(
 )
 
 
-def test_email() -> None:
-    """Test email functionality with Pydantic configuration.
+def test_email_integration() -> None:
+    """Integration test for email functionality with Pydantic configuration.
 
-    Uses .env.test if it exists to avoid sending emails to production recipients.
+    This is a manual integration test that sends a real email.
+    Loads configuration from environment variables (os.environ).
+    Set environment variables before running this test.
     """
     console.print("\n[bold blue]Testing Email Configuration[/bold blue]\n")
 
     try:
-        # Determine which env file to use
-        test_env_file = ".env.test"
-        if os.path.exists(test_env_file):
-            console.print(
-                f"[yellow]Loading TEST configuration from {test_env_file}...[/yellow]"
-            )
-            console.print("[dim]Using test recipients (not production)[/dim]\n")
-            config = load_email_config(env_file=test_env_file)
-        else:
-            console.print("[yellow]Loading configuration from .env...[/yellow]")
-            console.print(
-                "[bold red]⚠ WARNING: .env.test not found - using production .env[/bold red]"
-            )
-            console.print(
-                "[dim]Create .env.test with test recipients to avoid this warning[/dim]\n"
-            )
-            config = load_email_config()
+        # Load config from environment variables
+        console.print(
+            "[yellow]Loading configuration from environment variables...[/yellow]\n"
+        )
+        config = load_email_config()
 
         console.print("[green]✓ Config loaded and validated[/green]")
 
@@ -68,11 +67,16 @@ def test_email() -> None:
         test_status = WindFarmStatus(
             farm_name="Test Wind Farm",
             num_turbines=25,
-            active_power_kwh=3250.50,
-            reactive_power_kvarh=450.75,
+            active_energy_kwh=3250.50,
+            reactive_energy_kvarh=450.75,
             estimated_power_factor=0.92,
+            pf_mode="inductive",
+            pf_set_point=0.98,
+            pf_set_point_mode="capacitive",
             allowed_pf_min=0.95,
+            allowed_pf_min_mode="inductive",
             allowed_pf_max=1.0,
+            allowed_pf_max_mode="capacitive",
             cause_of_failure="Test Alert - Email functionality verification",
         )
 
@@ -94,4 +98,4 @@ def test_email() -> None:
 
 
 if __name__ == "__main__":
-    test_email()
+    test_email_integration()

@@ -44,37 +44,42 @@ pip install -r requirements.txt
 
 ## Configuration
 
-### Production Environment
+All configuration is loaded from **environment variables**. Set these before running the application.
 
-1. Copy the example environment file:
-   ```bash
-   cp .env.example .env
-   ```
+### Required Environment Variables
 
-2. Edit `.env` with your Azure credentials and **production recipients**:
-   ```bash
-   AZURE_COMM_SERVICES_KEY=endpoint=https://...;accesskey=...
-   AZURE_DOMAIN=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.azurecomm.net
-   ALERT_RECIPIENTS=admin@yourcompany.com,ops@yourcompany.com
-   ```
+```bash
+export AZURE_COMM_SERVICES_KEY="endpoint=https://...;accesskey=..."
+export AZURE_DOMAIN="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.azurecomm.net"
+export ALERT_RECIPIENTS="admin@yourcompany.com,ops@yourcompany.com"
+```
 
-### Test Environment (IMPORTANT)
+### Optional Environment Variables
 
-To avoid accidentally sending test emails to production recipients:
+```bash
+export MAX_RETRIES=3           # Maximum retry attempts (default: 3)
+export TIMEOUT_SECONDS=30      # Timeout for operations (default: 30)
+```
 
-1. Create a test environment file:
-   ```bash
-   cp .env.test .env.test
-   ```
+### For Testing
 
-2. Edit `.env.test` with **test recipients only** (use your personal emails):
-   ```bash
-   AZURE_COMM_SERVICES_KEY=endpoint=https://...;accesskey=...  # Same as production
-   AZURE_DOMAIN=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.azurecomm.net  # Same as production
-   ALERT_RECIPIENTS=your-email@test.com,another-test@test.com  # TEST emails only!
-   ```
+To avoid accidentally sending test emails to production recipients, temporarily override `ALERT_RECIPIENTS`:
 
-The test script (`tests/test_email.py`) will automatically use `.env.test` if it exists, preventing accidental emails to clients.
+```bash
+export ALERT_RECIPIENTS="your-test-email@example.com"
+python -m tests.test_email
+```
+
+### For Production
+
+Set production recipients:
+
+```bash
+export ALERT_RECIPIENTS="admin@company.com,ops@company.com"
+python -m src.wind_farm_monitor
+```
+
+**Reference:** See `.env.example` for configuration format examples.
 
 ## Project Structure
 
@@ -82,14 +87,16 @@ The test script (`tests/test_email.py`) will automatically use `.env.test` if it
 .
 ├── src/
 │   ├── __init__.py
-│   ├── email_config.py       # Pydantic configuration
+│   ├── email_config.py       # Pydantic configuration (loads from os.environ)
 │   ├── email_sender.py       # Azure email client wrapper
-│   └── wind_farm_monitor.py  # Main monitoring script (cron job)
+│   ├── models.py             # Shared data models (WindFarmStatus)
+│   ├── wind_farm_monitor.py  # Main monitoring script (cron job)
+│   └── templates/
+│       └── wind_farm_status_alert.html  # HTML email template
 ├── tests/
 │   ├── __init__.py
 │   └── test_email.py         # Email testing script
-├── .env                      # Environment variables (not in git)
-├── .env.example              # Example environment file
+├── .env.example              # Reference for required environment variables
 ├── pyproject.toml            # UV/project configuration
 └── README.md                 # This file
 ```
@@ -117,13 +124,19 @@ python -m src.wind_farm_monitor
 
 ### Automated Cron Job
 
-Add to crontab to run every hour:
+Add to crontab to run every hour. Ensure environment variables are set:
 
 ```bash
 crontab -e
 
-# Add this line (adjust paths as needed)
+# Option 1: Set variables directly in crontab
+AZURE_COMM_SERVICES_KEY=endpoint=https://...;accesskey=...
+AZURE_DOMAIN=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.azurecomm.net
+ALERT_RECIPIENTS=admin@company.com,ops@company.com
 0 * * * * cd /path/to/Azure-Email && /path/to/python -m src.wind_farm_monitor >> /var/log/wind_farm_monitor.log 2>&1
+
+# Option 2: Source environment from a script
+0 * * * * . /path/to/env-vars.sh && cd /path/to/Azure-Email && /path/to/python -m src.wind_farm_monitor >> /var/log/wind_farm_monitor.log 2>&1
 ```
 
 ### Custom Alert
@@ -204,10 +217,11 @@ Azure Communication Services Email includes free emails per month. For low-volum
 
 ## Security Notes
 
-- Never commit `.env` file to version control
-- Use Azure Key Vault for production credentials
+- Never hardcode credentials in source code
+- Use Azure Key Vault or secure environment variable management for production
 - Rotate connection strings periodically
 - Limit recipient list to authorized personnel
+- In production systems, consider using systemd service files or container secrets to manage environment variables securely
 
 ## License
 

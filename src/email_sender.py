@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from typing import Optional
 import logging
+import base64
 from pathlib import Path
 from azure.communication.email import EmailClient
 from azure.core.exceptions import AzureError
@@ -117,13 +118,14 @@ class AzureEmailSender:
             return EmailResult(success=False, error=f"Unexpected error: {str(e)}")
 
     def send_wind_farm_status_alert(
-        self, status: WindFarmStatus, recipients: list[str]
+        self, status: WindFarmStatus, recipients: list[str], dashboard_url: str = "https://dashboard.example.com"
     ) -> EmailResult:
         """Send a wind farm status alert with detailed operational data.
 
         Args:
             status: WindFarmStatus dataclass with operational parameters
             recipients: List of recipient email addresses
+            dashboard_url: URL to company dashboard (default: placeholder)
 
         Returns:
             EmailResult with success status
@@ -161,21 +163,29 @@ class AzureEmailSender:
         failure_section = ""
         if status.cause_of_failure:
             failure_section = f"""
-            <div class="failure-alert">
-                <h3>⚠️  Failure Details</h3>
-                <p>{status.cause_of_failure}</p>
-            </div>
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f8d7da" style="border-left: 4px solid #dc3545; margin-bottom: 15px;">
+                <tr>
+                    <td style="padding: 15px 20px;">
+                        <h3 style="margin: 0 0 10px 0; color: #721c24; font-size: 16px;">⚠️  Failure Details</h3>
+                        <p style="margin: 0; color: #721c24; font-size: 14px;">{status.cause_of_failure}</p>
+                    </td>
+                </tr>
+            </table>
 
-            <div class="action-required">
-                <h3>📋 Action Required</h3>
-                <ul>
-                    <li>Immediately review the affected system components</li>
-                    <li>Check SCADA system for detailed turbine diagnostics</li>
-                    <li>Verify grid connection status and power quality parameters</li>
-                    <li>Contact maintenance team if issue persists</li>
-                    <li>Document all corrective actions taken</li>
-                </ul>
-            </div>
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fff3cd" style="border: 2px solid #ffc107;">
+                <tr>
+                    <td style="padding: 15px 20px;">
+                        <h3 style="margin: 0 0 10px 0; color: #856404; font-size: 16px;">📋 Action Required</h3>
+                        <ul style="margin: 10px 0; padding-left: 20px;">
+                            <li style="color: #856404; margin: 5px 0; font-size: 14px;">Immediately review the affected system components</li>
+                            <li style="color: #856404; margin: 5px 0; font-size: 14px;">Check SCADA system for detailed turbine diagnostics</li>
+                            <li style="color: #856404; margin: 5px 0; font-size: 14px;">Verify grid connection status and power quality parameters</li>
+                            <li style="color: #856404; margin: 5px 0; font-size: 14px;">Contact maintenance team if issue persists</li>
+                            <li style="color: #856404; margin: 5px 0; font-size: 14px;">Document all corrective actions taken</li>
+                        </ul>
+                    </td>
+                </tr>
+            </table>
             """
 
         # Load and format HTML template
@@ -184,6 +194,9 @@ class AzureEmailSender:
         )
         html_template = template_path.read_text()
 
+        # Format PF range with modes
+        pf_range = f"{status.allowed_pf_min:.2f} ({status.allowed_pf_min_mode}) - {status.allowed_pf_max:.2f} ({status.allowed_pf_max_mode})"
+
         html_body = html_template.format(
             status_color=status_color,
             status_badge=status_badge,
@@ -191,16 +204,27 @@ class AzureEmailSender:
             farm_name=status.farm_name,
             num_turbines=status.num_turbines,
             timestamp=self._get_current_timestamp(),
-            active_power=f"{status.active_power_kwh:,.2f}",
-            reactive_power=f"{status.reactive_power_kvarh:,.2f}",
+            active_energy=f"{status.active_energy_kwh:,.2f}",
+            reactive_energy=f"{status.reactive_energy_kvarh:,.2f}",
             power_factor=f"{status.estimated_power_factor:.3f}",
+            pf_mode=status.pf_mode.capitalize(),
+            pf_set_point=f"{status.pf_set_point:.3f}",
+            pf_set_point_mode=status.pf_set_point_mode.capitalize(),
             pf_status=pf_status,
             pf_color=pf_color,
-            pf_range=f"{status.allowed_pf_min:.2f} - {status.allowed_pf_max:.2f}",
+            pf_range=pf_range,
             failure_section=failure_section,
+            dashboard_url=dashboard_url,
         )
 
-        # Prepare email message with HTML content
+        # Load and encode company logo
+        logo_path = Path(__file__).parent / "templates" / "company_logo.png"
+        with open(logo_path, "rb") as logo_file:
+            logo_b64encoded = base64.b64encode(logo_file.read())
+
+        logger.debug("Company logo loaded and encoded")
+
+        # Prepare email message with HTML content and logo attachment
         try:
             message = {
                 "senderAddress": self.default_sender,
@@ -211,6 +235,14 @@ class AzureEmailSender:
                     "subject": subject,
                     "html": html_body,
                 },
+                "attachments": [
+                    {
+                        "name": "company_logo.png",
+                        "contentType": "image/png",
+                        "contentInBase64": logo_b64encoded.decode(),
+                        "contentId": "company_logo",
+                    }
+                ],
             }
 
             logger.debug("Sending HTML email via Azure Communication Services")

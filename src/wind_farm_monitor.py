@@ -41,11 +41,18 @@ def check_wind_farm_status() -> Optional[WindFarmStatus]:
     # Random operational parameters
     farm_name = random.choice(farm_names)
     num_turbines = random.randint(10, 50)
-    active_power = round(random.uniform(0, 5000), 2)
-    reactive_power = round(random.uniform(-3000, 3000), 2)
+    active_energy = round(random.uniform(0, 5000), 2)
+    reactive_energy = round(random.uniform(-3000, 3000), 2)
     estimated_pf = round(random.uniform(0.90, 1.0), 3)
+
+    # Random power factor modes
+    pf_mode = random.choice(["inductive", "capacitive"])
+    pf_set_point = 0.98
+    pf_set_point_mode = random.choice(["inductive", "capacitive"])
     allowed_pf_min = 0.95
+    allowed_pf_min_mode = random.choice(["inductive", "capacitive"])
     allowed_pf_max = 1.0
+    allowed_pf_max_mode = random.choice(["inductive", "capacitive"])
 
     # Determine if there's a failure (30% chance)
     has_failure = random.random() < 0.3
@@ -54,11 +61,11 @@ def check_wind_farm_status() -> Optional[WindFarmStatus]:
     if has_failure:
         # Randomly select a failure scenario
         failure_scenarios = [
-            f"Power factor {estimated_pf} is below allowed minimum {allowed_pf_min}",
+            f"Power factor {estimated_pf} ({pf_mode}) is below allowed minimum {allowed_pf_min}",
             f"Turbine #{random.randint(1, num_turbines)} has stopped unexpectedly",
             "Grid connection instability detected",
-            f"Active power output below expected threshold (current: {active_power} kWh)",
-            "Reactive power compensation system malfunction",
+            f"Active energy output below expected threshold (current: {active_energy} kWh)",
+            "Reactive energy compensation system malfunction",
             f"Communication loss with {random.randint(1, 5)} turbines",
             "Abnormal vibration detected on main bearing",
         ]
@@ -67,11 +74,16 @@ def check_wind_farm_status() -> Optional[WindFarmStatus]:
     status = WindFarmStatus(
         farm_name=farm_name,
         num_turbines=num_turbines,
-        active_power_kwh=active_power,
-        reactive_power_kvarh=reactive_power,
+        active_energy_kwh=active_energy,
+        reactive_energy_kvarh=reactive_energy,
         estimated_power_factor=estimated_pf,
+        pf_mode=pf_mode,
+        pf_set_point=pf_set_point,
+        pf_set_point_mode=pf_set_point_mode,
         allowed_pf_min=allowed_pf_min,
+        allowed_pf_min_mode=allowed_pf_min_mode,
         allowed_pf_max=allowed_pf_max,
+        allowed_pf_max_mode=allowed_pf_max_mode,
         cause_of_failure=cause_of_failure,
     )
 
